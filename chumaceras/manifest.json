@@ -1,0 +1,17 @@
+{
+ "name": "Guía de Chumaceras",
+ "short_name": "Chumaceras",
+ "id": "/chumaceras/",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "orientation": "any",
+ "background_color": "#f4f1ec",
+ "theme_color": "#4b2e83",
+ "lang": "es",
+ "icons": [
+  {"src": "/chumaceras/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+  {"src": "/chumaceras/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+  {"src": "/chumaceras/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+ ]
+}
