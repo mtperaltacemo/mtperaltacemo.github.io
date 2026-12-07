@@ -74,7 +74,7 @@ tr.cl{cursor:pointer}tr.cl:hover td{background:var(--pn2)}
 .pc{padding:2px 8px;border-radius:10px;font-weight:700;font-size:12px;white-space:nowrap}.pg{background:#d7f0dc;color:#1b5e20}.pa{background:#fff0c2;color:#7a5200}.pr{background:#fbd5d5;color:#9b1c1c}.pz{background:#eceff1;color:#546e7a}
 .rgc{color:#fff;padding:1px 8px;border-radius:9px;font-size:11px;font-weight:700;white-space:nowrap}
 </style></head><body>
-<div class="hd"><h1><span class="logo"></span>CRM · Línea Amarilla y Agrícolas <small style="font-weight:400;opacity:.6;font-size:11px">v26nov-6</small></h1><small id="who"></small><button class="g sm" id="inst">⬇ Instalar app</button><button class="g sm" id="out" hidden>Cerrar sesión</button></div>
+<div class="hd"><h1><span class="logo"></span>CRM · Línea Amarilla y Agrícolas <small style="font-weight:400;opacity:.6;font-size:11px">v7dic-1</small></h1><small id="who"></small><button class="g sm" id="inst">⬇ Instalar app</button><button class="g sm" id="out" hidden>Cerrar sesión</button></div>
 <div id="warn"></div>
 <div class="tabs" id="tabs"></div>
 <div id="app"><div class="note">Cargando…</div></div>
@@ -99,7 +99,9 @@ const RGS=['ORIENTE','OCCIDENTE','CENTRO','OTRO'];
 const ivtOf=c=>{const s=ST[c.id];return(s&&s.ivt)||''};
 const isAdmAny=()=>(EQP[USEREMAIL]||{}).rol==='admin';
 const isAdmRg=c=>{if(UOWNER)return true;const u=EQP[USEREMAIL];return !!u&&u.rol==='admin'&&u.rg===c.rg};
-const canSee=c=>{if(UOWNER)return true;if(!LOADED.cli)return false;const u=EQP[USEREMAIL];if(!u||!u.rg||u.rg!==c.rg)return false;const a=ivtOf(c);return !a||a===USEREMAIL||isAdmRg(c)};
+const VISTA_TOTAL=true; // por ahora todos los IVT ven toda la cartera (todas las regionales) y pueden tomar cuentas libres; poner false para volver a la regla por regional
+const vistaTotal=()=>VISTA_TOTAL&&!UOWNER&&!isAdmAny();
+const canSee=c=>{if(UOWNER)return true;if(!LOADED.cli)return false;if(vistaTotal())return true;const u=EQP[USEREMAIL];if(!u||!u.rg||u.rg!==c.rg)return false;const a=ivtOf(c);return !a||a===USEREMAIL||isAdmRg(c)};
 const myName=()=>((EQP[USEREMAIL]||{}).n)||USEREMAIL;
 const ivtList=rg=>Object.entries(EQP).filter(([e,u])=>u.rol!=='admin'&&(!rg||!u.rg||u.rg===rg)).map(([e,u])=>[e,u.n||e,u.rg||'']);
 const NEWIVT=()=>UOWNER||isAdmAny()?{}:{ivt:USEREMAIL,ivtName:myName()};
@@ -108,7 +110,7 @@ const ivtF=c=>{if(!F.ivt)return true;const a=ivtOf(c);if(F.ivt==='_none')return 
 const ivtOpts=()=>'<option value="_none">Sin IVT asignado</option>'+(UOWNER?'':'<option value="_me">Mis cuentas</option>')+((UOWNER||isAdmAny())?ivtList().map(i=>'<option value="'+esc(i[0])+'">'+esc(i[1])+'</option>').join(''):'');
 function ivtBox(c){const s=ST[c.id]||{},a=s.ivt||'',adm=isAdmRg(c);let h='<div class="w card" style="background:var(--pn2);grid-column:1/-1"><b>IVT asignado:</b> '+(a?esc(s.ivtName||a):'<span class="mu">Sin asignar (cualquier IVT puede tomarla)</span>');
  if(adm){const L=ivtList(UOWNER?'':c.rg);h+='<div class="row"><select id="f_ivt"><option value="">Sin asignar</option>'+L.map(i=>'<option value="'+esc(i[0])+'"'+(i[0]===a?' selected':'')+'>'+esc(i[1])+(i[2]?' · '+i[2]:'')+'</option>').join('')+(a&&!L.some(i=>i[0]===a)?'<option value="'+esc(a)+'" selected>'+esc(s.ivtName||a)+'</option>':'')+'</select><button type="button" class="g" id="ivt_ok">Guardar IVT asignado</button></div><div class="note">Solo el IVT asignado y los administradores ven esta cuenta.</div>'}
- else if(!a)h+='<div class="row"><button type="button" id="ivt_tom">Tomar esta cuenta</button></div><div class="note">Al tomarla, solo tú y los administradores la verán.</div>';
+ else if(!a)h+='<div class="row"><button type="button" id="ivt_tom">Tomar esta cuenta</button></div><div class="note">'+(vistaTotal()?'Al tomarla quedas como responsable de esta cuenta; los demás IVT la siguen viendo pero ya no pueden tomarla.':'Al tomarla, solo tú y los administradores la verán.')+'</div>';
  else h+=' <span class="note">(es tu cuenta; para liberarla o reasignarla pide al administrador)</span>';
  return h+'</div>'}
 function ivtBind(c){const id=c.id,b1=$('#ivt_ok'),b2=$('#ivt_tom');
@@ -117,7 +119,7 @@ function ivtBind(c){const id=c.id,b1=$('#ivt_ok'),b2=$('#ivt_tom');
   if(res){ST[id]={...(ST[id]||{}),ivt:USEREMAIL,ivtName:myName()};$('#ov').hidden=true;render()}else{warn('Otro IVT ya tomó esta cuenta.');$('#ov').hidden=true}}catch(e){warn('No se pudo tomar la cuenta: '+(e.message||e.code))}}}
 function eqpCard(map,sv){
  const rows=Object.entries(EQP).map(([e,u])=>'<tr><td>'+esc(e)+'</td><td>'+esc(u.n||'')+'</td><td>'+esc(u.rg||'—')+'</td><td>'+(u.rol==='admin'?'Administrador regional':'IVT')+'</td><td><button class="g sm" data-qr="'+esc(e)+'">Enviar correo de clave</button> <button class="d sm" data-qx="'+esc(e)+'">Quitar</button></td></tr>').join('');
- $('#app').insertAdjacentHTML('beforeend','<div class="card" style="margin-top:10px"><b>4. IVTs y administradores por regional</b><div class="note">IVT: ve sus cuentas asignadas y las cuentas sin asignar. Administrador regional: además ve y asigna las cuentas de su regional. Tú (administrador general) ves todo. Cada persona solo ve los clientes de su regional. Para un usuario nuevo escribe una clave temporal y se crea su acceso; si el usuario ya existe, deja la clave vacía.</div><div class="tw"><table><thead><tr><th>Correo</th><th>Nombre</th><th>Regional</th><th>Rol</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div><div class="fl" style="margin-top:8px;align-items:end"><label>Correo<input id="qe" type="email" placeholder="correo@empresa.com"></label><label>Nombre<input id="qn" placeholder="Como se mostrará"></label><label>Regional<select id="qr">'+RGS.map(r=>'<option>'+r+'</option>').join('')+'</select></label><label>Rol<select id="qo"><option value="ivt">IVT</option><option value="admin">Administrador regional</option></select></label><label>Clave temporal (solo usuario nuevo)<input id="qp" type="password" autocomplete="new-password" placeholder="mínimo 6 caracteres"></label><button id="qa">Agregar / actualizar</button></div><div id="qm" class="note"></div></div>');
+ $('#app').insertAdjacentHTML('beforeend','<div class="card" style="margin-top:10px"><b>4. IVTs y administradores por regional</b><div class="note">IVT: por ahora ve toda la cartera de todas las regionales y puede tomar las cuentas sin asignar. Administrador regional: ve y asigna las cuentas de su regional. Tú (administrador general) ves todo. Para un usuario nuevo escribe una clave temporal y se crea su acceso; si el usuario ya existe, deja la clave vacía.</div><div class="tw"><table><thead><tr><th>Correo</th><th>Nombre</th><th>Regional</th><th>Rol</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div><div class="fl" style="margin-top:8px;align-items:end"><label>Correo<input id="qe" type="email" placeholder="correo@empresa.com"></label><label>Nombre<input id="qn" placeholder="Como se mostrará"></label><label>Regional<select id="qr">'+RGS.map(r=>'<option>'+r+'</option>').join('')+'</select></label><label>Rol<select id="qo"><option value="ivt">IVT</option><option value="admin">Administrador regional</option></select></label><label>Clave temporal (solo usuario nuevo)<input id="qp" type="password" autocomplete="new-password" placeholder="mínimo 6 caracteres"></label><button id="qa">Agregar / actualizar</button></div><div id="qm" class="note"></div></div>');
  $('#qa').onclick=async()=>{const e=$('#qe').value.trim().toLowerCase(),pw=$('#qp').value,m=$('#qm');if(!e)return;
   if(pw){if(pw.length<6){m.textContent='La clave debe tener al menos 6 caracteres.';return}
    try{m.textContent='Creando usuario…';const a2=firebase.initializeApp(FB_CFG,'sec'+Date.now());try{await a2.auth().createUserWithEmailAndPassword(e,pw);await a2.auth().signOut()}finally{await a2.delete()}}
@@ -403,7 +405,7 @@ async function entrar(u){
  try{const d=await fs.collection('config').doc('perfiles').get();const dd=d.data()||{};EQP=dd.equipo||{};perfil=(dd.map||{})[USEREMAIL]}catch(e){}
  if(!UOWNER){
   if(!perfil){$('#tabs').innerHTML='';$('#app').innerHTML='<div class="warn">Tu usuario aún no tiene un perfil asignado. Pide al administrador que lo asigne.</div>';return}}
- if(!UOWNER&&!((EQP[USEREMAIL]||{}).rg)){$('#tabs').innerHTML='';$('#app').innerHTML='<div class="warn">Tu usuario aún no tiene una regional asignada. Pide al administrador general que te la asigne.</div>';return}
+ if(!UOWNER&&!vistaTotal()&&!((EQP[USEREMAIL]||{}).rg)){$('#tabs').innerHTML='';$('#app').innerHTML='<div class="warn">Tu usuario aún no tiene una regional asignada. Pide al administrador general que te la asigne.</div>';return}
  let ok=false;try{ok=await cargarDatos()}catch(e){warn('No se pudieron leer los datos: '+(e.message||e.code))}
  DB={collection:n=>fs.collection(n)};
  if(UOWNER){if(!TABS.some(t=>t[0]==='adm'))TABS.push(['adm','Administración']);ME=ls('crm_me')||'all'}
