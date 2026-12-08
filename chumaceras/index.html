@@ -58,7 +58,8 @@ footer{max-width:1000px;margin:8px auto 40px;padding:0 14px;font-size:12px;color
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#222;color:#fff;padding:9px 16px;border-radius:20px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s}
 #toast.on{opacity:.95}
 </style></head><body>
-<header><h1>Guía de Chumaceras · soporte completo</h1><p>Escribe el rodamiento o la caja y la medida del eje: te muestra todo el conjunto para vender completo.</p></header>
+<header style="position:relative;padding-right:100px"><div style="position:absolute;right:14px;top:8px;text-align:right;line-height:1"><div id="anio" style="font-size:32px;font-weight:800;color:#ffd84a;letter-spacing:1px"></div><div style="font-size:9px;color:#ffd84a;letter-spacing:2px;text-transform:uppercase;opacity:.85;margin-top:3px">Año en curso</div></div><h1>Guía de Chumaceras · soporte completo</h1><p>Escribe el rodamiento o la caja y la medida del eje: te muestra todo el conjunto para vender completo.</p></header>
+<script>try{document.getElementById("anio").textContent=new Date().getFullYear()}catch(e){}</script>
 <main>
 <div class="panel">
  <div><label for="q">Rodamiento o caja (chumacera)</label><input id="q" type="text" placeholder="Ej.: 22210K, 1210K, SNL510-608, SE512-610" autocomplete="off" list="cods" autocapitalize="characters"></div>
