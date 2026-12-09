@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Conversión de ofertas a facturas</title>
+<link rel="icon" href="icono.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="theme-color" content="#c93643"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="CNF"><meta name="robots" content="noindex,nofollow"><link rel="manifest" href="manifest.json">
 <meta name="claude:search" content="Herramienta para calcular la tasa de conversión de ofertas a facturas a partir de cuatro reportes de ventas en Excel. Se arrastran los archivos, se ve el resultado por vendedor, oficina, día, tipo y artículo, y se descarga un Excel. Parecido a un tablero de seguimiento comercial.">
 <style>
 :root{--bg:#f4f6f9;--card:#fff;--ink:#1c2430;--muted:#5b6676;--line:#e1e6ed;--navy:#1f3864;--navy-ink:#fff;--accent:#2f6fdb;--good:#1d7a52;--good-bg:#e5f4ec;--warn:#9a6700;--warn-bg:#fff4d6;--bad:#b3261e;--bad-bg:#fde8e6;--soft:#eef2f8}
@@ -87,7 +88,7 @@ header{position:relative}
 <body>
 <div class="wrap">
 <header>
-<span class="anio" id="anio" title="Año en curso"></span><script>document.getElementById('anio').textContent=new Date().getFullYear()</script>
+<span class="anio" id="anio" title="Año en curso"></span><script>document.getElementById('anio').textContent=new Date().getFullYear();if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){})</script>
 <h1>Conversión de ofertas a facturas</h1>
 <p>Sube los reportes de SAP del período y mira cuántas ofertas terminaron en factura.</p>
 </header>
