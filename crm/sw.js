@@ -2,7 +2,7 @@
 // - Archivos de la app: primero red (para recibir siempre la versión nueva); si no hay señal, copia guardada.
 // - Programas de Firebase (gstatic, con versión fija): primero copia guardada.
 // - Los datos (Firestore) NO pasan por aquí: Firestore guarda su propia copia sin conexión.
-const V='crm-v5';
+const V='crm-v6';
 const SHELL=['./','index.html','firebase-config.js','manifest.json','icono.png','icon-192.png','icon-512.png','apple-touch-icon.png'];
 const SDK=['https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js','https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js','https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js'];
 self.addEventListener('install',e=>{e.waitUntil((async()=>{const c=await caches.open(V);
@@ -17,6 +17,6 @@ self.addEventListener('fetch',e=>{
     e.respondWith(caches.match(r.url).then(m=>m||fetch(r).then(x=>{const cp=x.clone();caches.open(V).then(c=>c.put(r.url,cp));return x})));return}
   if(u.origin!==location.origin)return;
   e.respondWith((async()=>{const c=await caches.open(V);
-    try{const x=await timeout(fetch(r),4000);if(x&&x.ok)c.put(r,x.clone());return x}
+    try{const x=await timeout(fetch(r,{cache:'reload'}),4000);if(x&&x.ok)c.put(r,x.clone());return x}
     catch(err){const m=await c.match(r,{ignoreSearch:true})||(r.mode==='navigate'?await c.match('index.html')||await c.match('./'):null);
       return m||new Response('Sin conexión',{status:503,headers:{'Content-Type':'text/plain; charset=utf-8'}})}})())});
