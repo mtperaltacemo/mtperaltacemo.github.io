@@ -83,6 +83,15 @@ details p,details li{font-size:14px;color:var(--muted)}
 h3{font-size:15px;margin:14px 0 6px}
 header{position:relative}
 .anio{position:absolute;top:0;right:0;background:#1f2937;color:#ffd84a;font-weight:700;font-size:18px;line-height:1;padding:7px 12px;border-radius:999px;letter-spacing:.5px}
+.af{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-top:6px}
+.chk{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:6px}
+.chk label{display:flex;align-items:center;gap:6px;font-size:14px}
+.dts{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}
+.dts label{font-size:14px;color:var(--muted)}
+.dts input{font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
+.quick{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.quick .btn{padding:6px 10px;font-size:13px}
+.lnk{border:0;background:none;color:var(--accent);cursor:pointer;font-size:13px;text-decoration:underline;padding:0}
 </style>
 </head>
 <body>
@@ -90,10 +99,22 @@ header{position:relative}
 <header>
 <span class="anio" id="anio" title="Año en curso"></span><script>document.getElementById('anio').textContent=new Date().getFullYear();if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){})</script>
 <h1>Conversión de ofertas a facturas</h1>
-<p>Sube los reportes de SAP del período y mira cuántas ofertas terminaron en factura.</p>
+<p>Mira cuántas ofertas terminaron en factura: elige el tipo de oferta y las fechas.</p>
 </header>
 
-<section class="card" aria-labelledby="h-up">
+<section class="card" id="auto" style="display:none" aria-labelledby="h-auto">
+<h2 id="h-auto">Datos de SAP al día</h2>
+<p class="sub" id="autoinfo"></p>
+<div class="af">
+<div><b>Tipo de oferta</b><div id="clasebox" class="chk"></div></div>
+<div><b>Fecha de la oferta</b><div class="dts"><label>Desde <input type="date" id="fd"></label><label>Hasta <input type="date" id="fh"></label></div>
+<div class="quick" id="quick"><button type="button" class="btn sec" data-q="all">Todo</button><button type="button" class="btn sec" data-q="7">Últimos 7 días</button><button type="button" class="btn sec" data-q="30">Últimos 30 días</button><button type="button" class="btn sec" data-q="mes">Este mes</button><button type="button" class="btn sec" data-q="ant">Mes anterior</button></div></div>
+</div>
+<div class="msgs" id="automsg" aria-live="polite"></div>
+<p class="sub" style="margin:10px 0 0"><button type="button" class="lnk" id="tomanual">Subir archivos a mano (respaldo)</button></p>
+</section>
+
+<section class="card" id="up" aria-labelledby="h-up">
 <h2 id="h-up">1. Sube los archivos de SAP</h2>
 <p class="sub">Arrástralos todos juntos o elígelos desde tu computadora. Yo reconozco cuál es cada uno por sus columnas, no por el nombre.</p>
 <div id="drop" tabindex="0" role="button" aria-label="Elegir archivos de Excel">
@@ -181,6 +202,7 @@ function headerInfo(rows){
   var names=(rows[i]||[]).map(strip),has=function(n){return names.indexOf(n)>-1},type=null;
   if(has('doc.ant.')&&has('doc.subs.'))type='flujo';
   else if(has('no.documento')&&has('posicion'))type='ventas';
+  else if(has('factura')&&has('pos.')&&has('ctd.facturada'))type='ventas';
   else if(has('doc.venta')&&has('articulo')&&has('pos.'))type='offers';
   else if(has('factura')&&has('doc.venta'))type='ref';
   else if(has('documento')&&(has('clvt')||has('func.')))type='va25';
@@ -200,7 +222,7 @@ function parseFlujo(rows,h){var N=h.names,a=ci(N,'doc.ant.'),pa=ci(N,'posant'),s
 function parseRef(rows,h){var N=h.names,f=ci(N,'factura'),pf=ci(N,'pos.',0),v=ci(N,'doc.venta'),pp=ci(N,'pos.',1),d=ci(N,'creado el');
  var out=[];for(var i=h.hdr+1;i<rows.length;i++){var r=rows[i];if(!r)continue;var fa=key(r[f]);if(!/^\d+$/.test(fa))continue;out.push({fact:fa,pf:posN(r[pf]),ped:key(r[v]),pp:posN(r[pp]),fecha:isoOf(r[d])});}
  return {rows:out};}
-function parseVentas(rows,h){var N=h.names,f=ci(N,'no.documento'),p=ci(N,'posicion'),cl=ci(N,'clase fact.'),ca=ci(N,'cant.'),vn=ci(N,'valor neto'),d=ci(N,'fecha');
+function parseVentas(rows,h){var N=h.names,alt=ci(N,'no.documento')<0,f=alt?ci(N,'factura'):ci(N,'no.documento'),p=alt?ci(N,'pos.'):ci(N,'posicion'),cl=alt?ci(N,'clfac'):ci(N,'clase fact.'),ca=alt?ci(N,'ctd.facturada'):ci(N,'cant.'),vn=ci(N,'valor neto'),d=alt?ci(N,'fecha factura'):ci(N,'fecha');
  var out=[];for(var i=h.hdr+1;i<rows.length;i++){var r=rows[i];if(!r)continue;var fa=key(r[f]);if(!/^\d+$/.test(fa))continue;out.push({fact:fa,pos:posN(r[p]),clase:norm(r[cl]),cant:num(r[ca]),val:num(r[vn]),fecha:isoOf(r[d])});}
  return {rows:out};}
 function parseVA25(rows,h){var N=h.names,d=ci(N,'documento'),cl=ci(N,'clvt'),fe=ci(N,'fecha doc.'),so=ci(N,'solicitante'),nb=ci(N,'nombre 1'),vn=ci(N,'valor neto');
@@ -240,13 +262,14 @@ async function takeFiles(files){
 }
 
 /* ---------- cálculo ---------- */
-function compute(){
- var O0=S.offers.rows,O=O0.filter(function(o){return !/^ZCV/i.test(o.clase)}),excl=new Set(O0.filter(function(o){return /^ZCV/i.test(o.clase)}).map(function(o){return o.doc})).size,itemLinks=new Map(),headLinks=new Map(),docsWithItems=new Set(),docsOffers=new Set(O.map(function(o){return o.doc}));
- S.flujo.rows.forEach(function(f){if(f.posa>0){var k=f.doc+'|'+f.posa;if(!itemLinks.has(k))itemLinks.set(k,[]);itemLinks.get(k).push({ped:f.ped,poss:f.poss,cab:false});docsWithItems.add(f.doc)}else{if(!headLinks.has(f.doc))headLinks.set(f.doc,new Set());headLinks.get(f.doc).add(f.ped)}});
- var vmap=new Map();S.ventas.rows.forEach(function(v){var k=v.fact+'|'+v.pos;if(!vmap.has(k))vmap.set(k,v)});
+function compute(pre){
+ var SS=pre?{offers:{rows:[],hasClase:true,hasCanal:true},flujo:{rows:[]},ref:{rows:[]},ventas:{rows:[]},va25:null}:S;
+ var O0=SS.offers.rows,O=O0.filter(function(o){return !/^ZCV/i.test(o.clase)}),excl=new Set(O0.filter(function(o){return /^ZCV/i.test(o.clase)}).map(function(o){return o.doc})).size,itemLinks=new Map(),headLinks=new Map(),docsWithItems=new Set(),docsOffers=new Set(O.map(function(o){return o.doc}));
+ SS.flujo.rows.forEach(function(f){if(f.posa>0){var k=f.doc+'|'+f.posa;if(!itemLinks.has(k))itemLinks.set(k,[]);itemLinks.get(k).push({ped:f.ped,poss:f.poss,cab:false});docsWithItems.add(f.doc)}else{if(!headLinks.has(f.doc))headLinks.set(f.doc,new Set());headLinks.get(f.doc).add(f.ped)}});
+ var vmap=new Map();SS.ventas.rows.forEach(function(v){var k=v.fact+'|'+v.pos;if(!vmap.has(k))vmap.set(k,v)});
  var inv=new Map();
- S.ref.rows.forEach(function(r){var k=r.ped+'|'+r.pp,g=inv.get(k);if(!g){g={fact:new Set(),n:0,cant:null,val:null,sinDet:0};inv.set(k,g)}g.fact.add(r.fact);g.n++;var v=vmap.get(r.fact+'|'+r.pf);if(v){if(v.cant!=null)g.cant=(g.cant||0)+v.cant;if(v.val!=null)g.val=(g.val||0)+v.val}else g.sinDet++});
- var items=O.map(function(o){
+ SS.ref.rows.forEach(function(r){var k=r.ped+'|'+r.pp,g=inv.get(k);if(!g){g={fact:new Set(),n:0,cant:null,val:null,sinDet:0};inv.set(k,g)}g.fact.add(r.fact);g.n++;var v=vmap.get(r.fact+'|'+r.pf);if(v){if(v.cant!=null)g.cant=(g.cant||0)+v.cant;if(v.val!=null)g.val=(g.val||0)+v.val}else g.sinDet++});
+ var items=pre?pre.items:O.map(function(o){
   var links=itemLinks.get(o.doc+'|'+o.pos)||[];
   if(!links.length&&!docsWithItems.has(o.doc)&&headLinks.has(o.doc))links=Array.from(headLinks.get(o.doc)).map(function(p){return {ped:p,poss:o.pos,cab:true}});
   var nF=0,cantF=null,valF=null,sinDet=0,cab=false,peds=new Set(),poss=new Set(),facts=new Set();
@@ -266,26 +289,27 @@ function compute(){
  var K={ofertas:docs.length,conPedido:docs.filter(function(d){return d.conPed>0}).length,ofF:nF,total:cnt('Facturada total'),parcial:cnt('Facturada parcial'),pedSin:cnt('Pedido sin factura'),sinPed:cnt('Sin pedido'),tOf:docs.length?nF/docs.length:0,pos:items.length,posF:posF,tPos:items.length?posF/items.length:0,val:val,valF:valF,tVal:val?valF/val:0,valFact:items.reduce(function(a,i){return a+(i.valF||0)},0),ini:fechas[0]||null,fin:fechas[fechas.length-1]||null};
  function dim(fn){var m=new Map();items.forEach(function(it){var k=fn(it);if(k==null||k==='')k='(sin dato)';var g=m.get(k);if(!g){g={k:k,docs:new Set(),docsF:new Set(),pos:0,posF:0,val:0,valF:0,cant:0,cantF:0,den:it.den};m.set(k,g)}g.docs.add(it.doc);g.pos++;g.val+=it.val;g.cant+=it.cant||0;if(it.estado==='Facturada'){g.posF++;g.valF+=it.val;g.docsF.add(it.doc);g.cantF+=it.cantF||0}});
   return Array.from(m.values()).map(function(g){return {k:g.k,den:g.den,ofertas:g.docs.size,ofF:g.docsF.size,tOf:g.docsF.size/g.docs.size,pos:g.pos,posF:g.posF,tPos:g.posF/g.pos,val:g.val,valF:g.valF,tVal:g.val?g.valF/g.val:0,cant:g.cant,cantF:g.cantF}})}
- var D={vend:dim(function(i){return i.vend}).sort(function(a,b){return b.val-a.val}),of:dim(function(i){return i.of}).sort(function(a,b){return a.k<b.k?-1:1}),dia:dim(function(i){return i.fecha}).sort(function(a,b){return a.k<b.k?-1:1}),art:dim(function(i){return i.art}).sort(function(a,b){return b.val-a.val}),clase:S.offers.hasClase?dim(function(i){return i.clase}).sort(function(a,b){return b.val-a.val}):null,canal:S.offers.hasCanal?dim(function(i){return i.canal}).sort(function(a,b){return b.val-a.val}):null};
+ var D={vend:dim(function(i){return i.vend}).sort(function(a,b){return b.val-a.val}),of:dim(function(i){return i.of}).sort(function(a,b){return a.k<b.k?-1:1}),dia:dim(function(i){return i.fecha}).sort(function(a,b){return a.k<b.k?-1:1}),art:dim(function(i){return i.art}).sort(function(a,b){return b.val-a.val}),clase:SS.offers.hasClase?dim(function(i){return i.clase}).sort(function(a,b){return b.val-a.val}):null,canal:SS.offers.hasCanal?dim(function(i){return i.canal}).sort(function(a,b){return b.val-a.val}):null};
  /* avisos */
  var W=[];if(excl)W.push(['info',fmtN(excl)+' documentos de clase ZCV (consultas de ventas) se excluyeron porque no son ofertas.']);var maxOf=function(a,f){var m=null;a.forEach(function(x){var v=f(x);if(v&&(!m||v>m))m=v});return m};
- var vMax=maxOf(S.ventas.rows,function(x){return x.fecha}),rMax=maxOf(S.ref.rows,function(x){return x.fecha}),fMax=maxOf(S.flujo.rows,function(x){return x.fecha});
+ var vMax=maxOf(SS.ventas.rows,function(x){return x.fecha}),rMax=maxOf(SS.ref.rows,function(x){return x.fecha}),fMax=maxOf(SS.flujo.rows,function(x){return x.fecha});
  if(K.fin){[['El archivo de ventas',vMax],['La referencia de facturas',rMax],['El flujo oferta a pedido',fMax]].forEach(function(p){if(p[1]&&p[1]<K.fin)W.push(['warn',p[0]+' llega hasta el '+fmtD(p[1])+', pero hay ofertas del '+fmtD(K.fin)+'. Lo posterior no se ve y la tasa puede salir baja.'])});}
  var sinDetN=items.filter(function(i){return i.estado==='Facturada'&&i.cantF==null}).length;
  if(sinDetN)W.push(['warn',sinDetN+' posiciones facturadas no aparecen en el archivo de ventas: cuentan como facturadas, pero sin cantidad ni valor facturado.']);
- var anul=S.ventas.rows.filter(function(v){return /^ZNA/i.test(v.clase)||(v.cant!=null&&v.cant<0)}).length;
+ var anul=SS.ventas.rows.filter(function(v){return /^ZNA/i.test(v.clase)||(v.cant!=null&&v.cant<0)}).length;
  if(anul)W.push(['info','El archivo de ventas trae '+fmtN(anul)+' posiciones de anulación. No se descuentan: una factura anulada después se sigue contando como facturada.']);
  var cabN=items.filter(function(i){return i.cab}).length;
  if(cabN)W.push(['info',cabN+' posiciones tenían el vínculo a pedido solo a nivel de documento; se asumió la misma posición en el pedido.']);
  var parcial=items.filter(function(i){return i.estado==='Sin pedido'&&byDoc.get(i.doc).conPed>0}).length;
  if(parcial)W.push(['info',parcial+' posiciones de ofertas convertidas no pasaron a pedido (conversión parcial de la oferta).']);
- var fuera=new Set(S.flujo.rows.filter(function(f){return !docsOffers.has(f.doc)}).map(function(f){return f.doc})).size;
+ var fuera=new Set(SS.flujo.rows.filter(function(f){return !docsOffers.has(f.doc)}).map(function(f){return f.doc})).size;
  if(fuera)W.push(['info',fuera+' ofertas del flujo no están en el archivo de ofertas (creadas antes del período o de otra clase). No se cuentan.']);
  var faltan=null;
- if(S.va25){var have=new Set(docs.map(function(d){return d.doc}));var seen=new Set();faltan=[];S.va25.rows.forEach(function(v){if(!have.has(v.doc)&&!seen.has(v.doc)){seen.add(v.doc);faltan.push(v)}});
-  var vaDocs=new Set(S.va25.rows.map(function(v){return v.doc}));
+ if(SS.va25){var have=new Set(docs.map(function(d){return d.doc}));var seen=new Set();faltan=[];SS.va25.rows.forEach(function(v){if(!have.has(v.doc)&&!seen.has(v.doc)){seen.add(v.doc);faltan.push(v)}});
+  var vaDocs=new Set(SS.va25.rows.map(function(v){return v.doc}));
   if(faltan.length)W.push(['bad','En la lista VA25 hay '+fmtN(faltan.length)+' ofertas que no están en el reporte de ofertas por posición ('+fmtN(vaDocs.size)+' en VA25 contra '+fmtN(docs.length)+'). Revisa el detalle abajo.']);
   else W.push(['good','La lista VA25 y el reporte de ofertas coinciden: no falta ninguna oferta ('+fmtN(vaDocs.size)+').']);}
+ if(pre)W=pre.W.slice();
  return {items:items,docs:docs,K:K,D:D,W:W,faltan:faltan};
 }
 
@@ -430,7 +454,59 @@ $('#go').onclick=function(){try{R=compute();paint();history();$('#results').scro
 $('#clear').onclick=function(){S={offers:null,flujo:null,ref:null,ventas:null,va25:null};R=null;msgs=[];renderMsgs();renderSlots();$('#results').style.display='none'};
 $('#dl').onclick=download;
 $('#histclear').onclick=function(){try{localStorage.removeItem('conv_hist')}catch(e){}paintHist([])};
+
+/* ---------- datos automáticos (datos.js) ---------- */
+var DATA=window.CNF_DATA||null,AUTO=null;
+function decodeData(){
+ var d=DATA,pool={};d.pool.forEach(function(f){pool[f]=1});
+ var out=new Array(d.r.length);
+ for(var i=0;i<d.r.length;i++){var r=d.r[i],o={};
+  for(var j=0;j<d.f.length;j++){var f=d.f[j],v=r[j];o[f]=pool[f]?d.t[v]:(f==='cab'?!!v:v)}
+  if(!o.fecha)o.fecha=null;
+  out[i]=o}
+ return out}
+function setAutoS(){
+ var n=DATA.archivos||{},j=function(k){return (n[k]||[]).join('; ')};
+ S={offers:{rows:[],hasClase:true,hasCanal:true,name:j('offers')},flujo:{rows:[],name:j('flujo')},ref:{rows:[],name:j('ref')},ventas:{rows:[],name:j('ventas')},va25:null}}
+function isoAdd(iso,days){var d=new Date(iso+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+days);return d.toISOString().slice(0,10)}
+function autoRun(){
+ var am=$('#automsg'),sel=Array.from(document.querySelectorAll('#clasebox input:checked')).map(function(x){return x.value}),fd=$('#fd').value,fh=$('#fh').value;
+ var flt=AUTO.items.filter(function(i){return sel.indexOf(i.clase)>-1&&i.fecha&&(!fd||i.fecha>=fd)&&(!fh||i.fecha<=fh)});
+ if(!flt.length){R=null;$('#results').style.display='none';am.innerHTML='<div class="msg warn">No hay ofertas con ese tipo y esas fechas. Cambia el filtro.</div>';return}
+ var extra=[],c=DATA.cobertura||{},fin=flt.reduce(function(m,i){return i.fecha>m?i.fecha:m},'');
+ [['Las facturas',c.ventas],['La referencia de facturas',c.ref],['El flujo oferta a pedido',c.flujo]].forEach(function(p){if(p[1]&&p[1]<fin)extra.push(['warn',p[0]+' llega hasta el '+fmtD(p[1])+', pero hay ofertas del '+fmtD(fin)+'. Lo posterior no se ve y la tasa puede salir baja.'])});
+ var W=extra.concat(DATA.W||[]);
+ am.innerHTML='';
+ try{setAutoS();R=compute({items:flt,W:W});paint()}catch(e){R=null;am.innerHTML='<div class="msg bad">No pude calcular: '+esc(e&&e.message||e)+'</div>'}
+}
+function autoQuick(q){
+ var max=AUTO.fmax,min=AUTO.fmin,d,h=max;
+ if(q==='all'){d=min}
+ else if(q==='7'){d=isoAdd(max,-6)}
+ else if(q==='30'){d=isoAdd(max,-29)}
+ else if(q==='mes'){d=max.slice(0,8)+'01'}
+ else if(q==='ant'){var y=+max.slice(0,4),m=+max.slice(5,7)-1;if(m<1){m=12;y--}var p=function(n){return ('0'+n).slice(-2)};d=y+'-'+p(m)+'-01';h=isoAdd(max.slice(0,8)+'01',-1)}
+ if(d<min)d=min;
+ $('#fd').value=d;$('#fh').value=h;autoRun()}
+function initAuto(){
+ AUTO={items:decodeData()};
+ var fe=AUTO.items.map(function(i){return i.fecha}).filter(Boolean).sort();
+ if(!fe.length)return;
+ AUTO.fmin=fe[0];AUTO.fmax=fe[fe.length-1];
+ var cnt={};AUTO.items.forEach(function(i){(cnt[i.clase]=cnt[i.clase]||new Set()).add(i.doc)});
+ var cl=Object.keys(cnt).sort();
+ $('#clasebox').innerHTML=cl.map(function(c){var nm=NAMES.clase[c];return '<label><input type="checkbox" value="'+esc(c)+'" checked> '+esc((c||'(sin clase)')+(nm?' · '+nm:''))+' <small style="color:var(--muted)">('+fmtN(cnt[c].size)+')</small></label>'}).join('');
+ var cov=DATA.cobertura||{};
+ $('#autoinfo').textContent='Ofertas del '+fmtD(AUTO.fmin)+' al '+fmtD(AUTO.fmax)+'. Reportes de SAP procesados el '+(DATA.generado||'')+'. Se actualiza solo cuando hay archivos nuevos en la carpeta Ofertas SAP.';
+ $('#fd').min=AUTO.fmin;$('#fd').max=AUTO.fmax;$('#fh').min=AUTO.fmin;$('#fh').max=AUTO.fmax;
+ Array.prototype.forEach.call(document.querySelectorAll('#clasebox input'),function(x){x.onchange=autoRun});
+ $('#fd').onchange=autoRun;$('#fh').onchange=autoRun;
+ Array.prototype.forEach.call(document.querySelectorAll('#quick button'),function(b){b.onclick=function(){autoQuick(b.dataset.q)}});
+ $('#tomanual').onclick=function(){var up=$('#up');if(up.style.display==='none'){S={offers:null,flujo:null,ref:null,ventas:null,va25:null};R=null;$('#results').style.display='none';msgs=[];renderMsgs();renderSlots();up.style.display='';$('#tomanual').textContent='Volver a los datos de SAP al día'}else{up.style.display='none';$('#tomanual').textContent='Subir archivos a mano (respaldo)';autoQuick('all')}};
+ $('#auto').style.display='';$('#up').style.display='none';
+ autoQuick('all')}
 renderSlots();
+if(DATA&&DATA.r&&DATA.r.length){try{initAuto()}catch(e){console.error(e)}}
 try{var h0=JSON.parse(localStorage.getItem('conv_hist')||'[]');if(h0.length){R=null}}catch(e){}
 window.__conv={S:function(){return S},R:function(){return R}};
 })();
