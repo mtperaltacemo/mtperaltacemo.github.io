@@ -39,7 +39,7 @@ body.listo:not(.ini){padding-bottom:80px}
 document.head.appendChild(css);
 
 const LAB=[['📊 Panel',10,12],['👥 Clientes',12,40],['📅 Visitas y agenda',88,12],['💼 Oportunidades',89,42],['🗺️ Plan de visitas',14,88],['🔧 Equipos y mantenimiento',83,88]];
-B.insertAdjacentHTML('afterbegin','<div id="splash"><div class="spw"><div class="spst"><video id="spv" src="intro.mp4" poster="intro.jpg" playsinline preload="auto" muted></video><div class="spt"><h1>CRM Línea Amarilla</h1><p>y Agrícolas · clientes, visitas y oportunidades</p></div>'+LAB.map(l=>'<span class="spl-l" style="left:'+l[1]+'%;top:'+l[2]+'%">'+l[0]+'</span>').join('')+'<button id="spgo" type="button">Inicio</button></div></div></div>');
+B.insertAdjacentHTML('afterbegin','<div id="splash"><div class="spw"><div class="spst"><video id="spv" src="intro2.mp4" poster="intro2.jpg" playsinline preload="auto" muted></video><div class="spt"><h1>CRM Línea Amarilla</h1><p>y Agrícolas · clientes, visitas y oportunidades</p></div>'+LAB.map(l=>'<span class="spl-l" style="left:'+l[1]+'%;top:'+l[2]+'%">'+l[0]+'</span>').join('')+'<button id="spgo" type="button">Inicio</button></div></div></div>');
 $('#app').insertAdjacentHTML('beforebegin','<section id="inicio"></section>');
 B.insertAdjacentHTML('beforeend','<div id="dock"><button id="dka" type="button">← Atrás</button><button id="dkh" type="button">🏠 Volver al Inicio</button></div>');
 B.classList.add('spl','ini');
