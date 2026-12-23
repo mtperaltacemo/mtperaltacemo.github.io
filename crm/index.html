@@ -75,7 +75,7 @@ tr.cl{cursor:pointer}tr.cl:hover td{background:var(--pn2)}
 .pc{padding:2px 8px;border-radius:10px;font-weight:700;font-size:12px;white-space:nowrap}.pg{background:#d7f0dc;color:#1b5e20}.pa{background:#fff0c2;color:#7a5200}.pr{background:#fbd5d5;color:#9b1c1c}.pz{background:#eceff1;color:#546e7a}
 .rgc{color:#fff;padding:1px 8px;border-radius:9px;font-size:11px;font-weight:700;white-space:nowrap}
 </style></head><body>
-<div class="hd"><h1><span class="logo"></span>CRM · Línea Amarilla y Agrícolas <small style="font-weight:400;opacity:.6;font-size:11px">v23dic-2</small></h1><small id="who"></small><div style="background:#1f2937;border-radius:10px;padding:5px 12px;line-height:1;text-align:center"><div id="anio" style="font-size:28px;font-weight:800;color:#ffd84a;letter-spacing:1px"></div><div style="font-size:9px;color:#ffd84a;letter-spacing:2px;text-transform:uppercase;opacity:.85;margin-top:3px">Año en curso</div></div><script>try{document.getElementById("anio").textContent=new Date().getFullYear()}catch(e){}</script><button class="g sm" id="inst">⬇ Instalar app</button><button class="g sm" id="out" hidden>Cerrar sesión</button></div>
+<div class="hd"><h1><span class="logo"></span>CRM · Línea Amarilla y Agrícolas <small style="font-weight:400;opacity:.6;font-size:11px">v23dic-3</small></h1><div id="act" hidden style="background:#e3f1e6;border:1px solid #2e6b3c;color:#1f4d2b;border-radius:999px;padding:4px 12px;font-size:13px;font-weight:700;white-space:nowrap"></div><small id="who"></small><div style="background:#1f2937;border-radius:10px;padding:5px 12px;line-height:1;text-align:center"><div id="anio" style="font-size:28px;font-weight:800;color:#ffd84a;letter-spacing:1px"></div><div style="font-size:9px;color:#ffd84a;letter-spacing:2px;text-transform:uppercase;opacity:.85;margin-top:3px">Año en curso</div></div><script>try{document.getElementById("anio").textContent=new Date().getFullYear()}catch(e){}</script><button class="g sm" id="inst">⬇ Instalar app</button><button class="g sm" id="out" hidden>Cerrar sesión</button></div>
 <div id="warn"></div>
 <div class="tabs" id="tabs"></div>
 <div id="app"><div class="note">Cargando…</div></div>
@@ -387,7 +387,7 @@ function showLogin(msg){$('#out').hidden=true;$('#tabs').innerHTML='';$('#who').
  $('#l_rs').onclick=async()=>{const m=$('#l_e').value.trim();if(!m){$('#l_m').textContent='Escribe tu correo primero.';return}try{await auth.sendPasswordResetEmail(m);$('#l_m').textContent='Te enviamos un correo para cambiar la clave.'}catch(e){$('#l_m').textContent='No se pudo enviar el correo.'}}}
 async function cargarDatos(){
  const snap=await fs.collection('seed').get();const o={};snap.docs.forEach(d=>{const x=d.data();o[d.id]=x.j?JSON.parse(x.j):(x.items||[])});
- CL=[];Object.keys(o).filter(k=>k.startsWith('clientes_')).sort((a,b)=>a.split('_')[1]-b.split('_')[1]).forEach(k=>CL=CL.concat(o[k]));
+ CL=[];Object.keys(o).filter(k=>k.startsWith('clientes_')).sort((a,b)=>a.split('_')[1]-b.split('_')[1]).forEach(k=>CL=CL.concat(o[k]));const fa=CL.reduce((m,c)=>[c.la,c.lg].reduce((n,d)=>d&&d>n?d:n,m),'');const ac=document.getElementById('act');ac.hidden=!fa;ac.textContent=fa?'Actualizado: '+fa.split('-').reverse().join('-'):'';
  VEND=o.vendedores||[];MAT=o.materiales||[];HIST=(o.historial&&!Array.isArray(o.historial))?o.historial:{};return CL.length>0}
 async function vAdm(){
  const pf=(await fs.collection('config').doc('perfiles').get()).data()||{map:{}};const map=pf.map||{};EQP=pf.equipo||{};
